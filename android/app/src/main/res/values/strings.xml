@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Meri Haajri</string>
+    <string name="title_activity_main">Meri Haajri</string>
+    <string name="package_name">com.merihaajri.worker</string>
+    <string name="custom_url_scheme">com.merihaajri.worker</string>
+</resources>

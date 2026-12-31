@@ -1,0 +1,12 @@
+{
+  "appId": "com.merihaajri.worker",
+  "appName": "Meri Haajri",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#09090B"
+  }
+}

@@ -1,0 +1,21 @@
+
+# Firebase config (keep secrets out of git)
+google-services.json
+google-services*.json
+android/app/google-services.json
+android/app/google-services*.json
+.env
+.env.local
+.env*.local
+
+# Dependencies, build outputs & signing keys
+node_modules/
+dist/
+*.apk
+*.aab
+*.jks
+*.keystore
+local.properties
+android/local.properties
+android/build/
+android/app/build/
