@@ -47,36 +47,6 @@
 
 ---
 
-## Local Setup
-
-> **Note:** Firebase credentials (`google-services.json` and `.env.local`) are intentionally excluded via `.gitignore`.
-
-1. Install dependencies:
-   ```bash
-   npm install
-   ```
-2. Create `.env.local` in the project root:
-   ```env
-   VITE_FIREBASE_API_KEY=your_api_key
-   VITE_FIREBASE_AUTH_DOMAIN=your_project.firebaseapp.com
-   VITE_FIREBASE_PROJECT_ID=your_project_id
-   VITE_FIREBASE_STORAGE_BUCKET=your_bucket
-   VITE_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
-   VITE_FIREBASE_APP_ID=your_app_id
-   ```
-3. Place your Android `google-services.json` inside `android/app/`.
-4. Run locally:
-   ```bash
-   npm run dev
-   ```
-5. Build & sync Android:
-   ```bash
-   npm run build
-   npx cap sync android
-   ```
-
----
-
 ## Security Highlights
 
 - `android:allowBackup="false"` to prevent local data extraction via device backup.
@@ -89,5 +59,4 @@
 
 ## Credits
 
-**Developed by [UNEBITS](https://github.com/tejasdhakate)**  
-Package ID: `com.merihaajri.worker`
+**Developed by [UNEBITS](https://github.com/tejasdhakate)**
