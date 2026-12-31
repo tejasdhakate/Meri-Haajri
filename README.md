@@ -47,15 +47,6 @@
 
 ---
 
-## Security Highlights
-
-- `android:allowBackup="false"` to prevent local data extraction via device backup.
-- Strict Firebase Auth (no plaintext passwords stored locally or in Firestore).
-- Local session & cached data wiped automatically on Sign Out.
-- Cloud-sync `cloudReady` guard prevents blank local state from overwriting existing Firestore data.
-- `androidScheme: "https"` and `allowMixedContent: false`.
-
----
 
 ## Credits
 
