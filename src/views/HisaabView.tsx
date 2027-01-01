@@ -44,10 +44,10 @@ export const HisaabView: React.FC<HisaabViewProps> = ({
   const [copied, setCopied] = useState(false);
   const [pdfOpen, setPdfOpen] = useState(false);
 
-  // Quick estimate calculator state
-  const [calcDays, setCalcDays] = useState(0);
-  const [calcOtHours, setCalcOtHours] = useState(0);
-  const [calcWage, setCalcWage] = useState(profile.dailyWage);
+  // Quick estimate calculator state (string inputs so Android keyboards never get stuck on "0")
+  const [calcDays, setCalcDays] = useState('');
+  const [calcOtHours, setCalcOtHours] = useState('');
+  const [calcWage, setCalcWage] = useState(profile.dailyWage > 0 ? String(profile.dailyWage) : '');
 
   const summary = useMemo(
     () => getMonthSummary(monthKey, days, advances, profile),
@@ -62,9 +62,12 @@ export const HisaabView: React.FC<HisaabViewProps> = ({
     [advances, monthKey]
   );
 
-  const calcHourly = profile.shiftHours > 0 ? calcWage / profile.shiftHours : 0;
+  const parsedDays = parseFloat(calcDays) || 0;
+  const parsedOtHours = parseFloat(calcOtHours) || 0;
+  const parsedWage = parseFloat(calcWage) || 0;
+  const calcHourly = profile.shiftHours > 0 ? parsedWage / profile.shiftHours : 0;
   const calcEstimated = Math.round(
-    calcDays * calcWage + calcOtHours * calcHourly * profile.defaultOtMultiplier
+    parsedDays * parsedWage + parsedOtHours * calcHourly * profile.defaultOtMultiplier
   );
 
   const handleCopyWhatsApp = async () => {
@@ -276,12 +279,12 @@ export const HisaabView: React.FC<HisaabViewProps> = ({
               Din
             </label>
             <input
-              type="number"
+              type="text"
               inputMode="decimal"
-              min={0}
+              placeholder="0"
               value={calcDays}
-              onChange={(e) => setCalcDays(Number(e.target.value) || 0)}
-              className="mt-1 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 py-2 text-sm font-semibold text-[var(--text-primary)] tabular focus:border-amber-500/60 focus:outline-none"
+              onChange={(e) => setCalcDays(e.target.value.replace(/[^0-9.]/g, ''))}
+              className="mt-1 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 py-2 text-sm font-semibold text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] tabular focus:border-amber-500/60 focus:outline-none"
             />
           </div>
           <div>
@@ -289,12 +292,12 @@ export const HisaabView: React.FC<HisaabViewProps> = ({
               Roji (₹)
             </label>
             <input
-              type="number"
-              inputMode="numeric"
-              min={0}
+              type="text"
+              inputMode="decimal"
+              placeholder="0"
               value={calcWage}
-              onChange={(e) => setCalcWage(Number(e.target.value) || 0)}
-              className="mt-1 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 py-2 text-sm font-semibold text-[var(--text-primary)] tabular focus:border-amber-500/60 focus:outline-none"
+              onChange={(e) => setCalcWage(e.target.value.replace(/[^0-9.]/g, ''))}
+              className="mt-1 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 py-2 text-sm font-semibold text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] tabular focus:border-amber-500/60 focus:outline-none"
             />
           </div>
           <div>
@@ -302,12 +305,12 @@ export const HisaabView: React.FC<HisaabViewProps> = ({
               OT Hrs
             </label>
             <input
-              type="number"
+              type="text"
               inputMode="decimal"
-              min={0}
+              placeholder="0"
               value={calcOtHours}
-              onChange={(e) => setCalcOtHours(Number(e.target.value) || 0)}
-              className="mt-1 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 py-2 text-sm font-semibold text-[var(--text-primary)] tabular focus:border-amber-500/60 focus:outline-none"
+              onChange={(e) => setCalcOtHours(e.target.value.replace(/[^0-9.]/g, ''))}
+              className="mt-1 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 py-2 text-sm font-semibold text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] tabular focus:border-amber-500/60 focus:outline-none"
             />
           </div>
         </div>
