@@ -283,7 +283,7 @@ export const HisaabView: React.FC<HisaabViewProps> = ({
               inputMode="decimal"
               placeholder="0"
               value={calcDays}
-              onChange={(e) => setCalcDays(e.target.value.replace(/[^0-9.]/g, ''))}
+              onChange={(e) => setCalcDays(e.target.value.replace(/[^0-9.]/g, '').replace(/^0+(\d)/, '$1'))}
               className="mt-1 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 py-2 text-sm font-semibold text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] tabular focus:border-amber-500/60 focus:outline-none"
             />
           </div>
@@ -296,7 +296,7 @@ export const HisaabView: React.FC<HisaabViewProps> = ({
               inputMode="decimal"
               placeholder="0"
               value={calcWage}
-              onChange={(e) => setCalcWage(e.target.value.replace(/[^0-9.]/g, ''))}
+              onChange={(e) => setCalcWage(e.target.value.replace(/[^0-9.]/g, '').replace(/^0+(\d)/, '$1'))}
               className="mt-1 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 py-2 text-sm font-semibold text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] tabular focus:border-amber-500/60 focus:outline-none"
             />
           </div>
@@ -309,7 +309,7 @@ export const HisaabView: React.FC<HisaabViewProps> = ({
               inputMode="decimal"
               placeholder="0"
               value={calcOtHours}
-              onChange={(e) => setCalcOtHours(e.target.value.replace(/[^0-9.]/g, ''))}
+              onChange={(e) => setCalcOtHours(e.target.value.replace(/[^0-9.]/g, '').replace(/^0+(\d)/, '$1'))}
               className="mt-1 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 py-2 text-sm font-semibold text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] tabular focus:border-amber-500/60 focus:outline-none"
             />
           </div>
