@@ -47,13 +47,13 @@ export const AdvanceDrawer: React.FC<AdvanceDrawerProps> = ({
           <div className="mt-2 flex items-baseline gap-2">
             <IndianRupee strokeWidth={1.6} className="h-5 w-5 text-[var(--text-tertiary)]" />
             <input
-              type="number"
+              type="text"
               inputMode="numeric"
-              min={1}
+              placeholder="0"
               required
-              value={amount || ''}
-              onChange={(e) => setAmount(Number(e.target.value) || 0)}
-              className="w-full bg-transparent text-3xl font-semibold tracking-display text-[var(--text-primary)] tabular focus:outline-none"
+              value={amount > 0 ? String(amount) : ''}
+              onChange={(e) => setAmount(Number(e.target.value.replace(/[^0-9]/g, '').replace(/^0+(\d)/, '$1')) || 0)}
+              className="w-full bg-transparent text-3xl font-semibold tracking-display text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] tabular focus:outline-none"
             />
           </div>
           <div className="mt-3 flex flex-wrap gap-1.5">

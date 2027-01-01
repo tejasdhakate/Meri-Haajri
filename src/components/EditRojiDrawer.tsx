@@ -59,12 +59,12 @@ export const EditRojiDrawer: React.FC<EditRojiDrawerProps> = ({
           <div className="mt-2 flex items-baseline gap-2">
             <span className="text-2xl font-medium text-[var(--text-tertiary)]">₹</span>
             <input
-              type="number"
+              type="text"
               inputMode="numeric"
-              min={50}
-              value={rate || ''}
-              onChange={(e) => setRate(Number(e.target.value) || 0)}
-              className="w-full bg-transparent text-4xl font-semibold tracking-display text-[var(--text-primary)] tabular focus:outline-none"
+              placeholder="0"
+              value={rate > 0 ? String(rate) : ''}
+              onChange={(e) => setRate(Number(e.target.value.replace(/[^0-9]/g, '').replace(/^0+(\d)/, '$1')) || 0)}
+              className="w-full bg-transparent text-4xl font-semibold tracking-display text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] tabular focus:outline-none"
             />
             {diff !== 0 && (
               <span

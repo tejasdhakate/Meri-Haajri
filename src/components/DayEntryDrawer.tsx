@@ -129,12 +129,12 @@ export const DayEntryDrawer: React.FC<DayEntryDrawerProps> = ({
           <div className="flex items-center gap-1">
             <span className="text-sm text-[var(--text-tertiary)]">₹</span>
             <input
-              type="number"
+              type="text"
               inputMode="numeric"
-              min={50}
-              value={wageAtTime || ''}
-              onChange={(e) => setWageAtTime(Number(e.target.value) || 0)}
-              className="w-24 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface)] px-2.5 py-1.5 text-right text-sm font-semibold text-[var(--text-primary)] tabular focus:border-amber-500/60 focus:outline-none"
+              placeholder="0"
+              value={wageAtTime > 0 ? String(wageAtTime) : ''}
+              onChange={(e) => setWageAtTime(Number(e.target.value.replace(/[^0-9]/g, '').replace(/^0+(\d)/, '$1')) || 0)}
+              className="w-24 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface)] px-2.5 py-1.5 text-right text-sm font-semibold text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] tabular focus:border-amber-500/60 focus:outline-none"
             />
           </div>
         </div>
@@ -242,13 +242,12 @@ export const DayEntryDrawer: React.FC<DayEntryDrawerProps> = ({
               <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-3">
                 <label className="text-[11px] text-[var(--text-tertiary)]">Fixed OT Amount (₹)</label>
                 <input
-                  type="number"
+                  type="text"
                   inputMode="numeric"
-                  min={0}
-                  value={otFixedAmount || ''}
-                  onChange={(e) => setOtFixedAmount(Number(e.target.value) || 0)}
+                  value={otFixedAmount > 0 ? String(otFixedAmount) : ''}
+                  onChange={(e) => setOtFixedAmount(Number(e.target.value.replace(/[^0-9]/g, '').replace(/^0+(\d)/, '$1')) || 0)}
                   placeholder="e.g. 300"
-                  className="mt-1 w-full bg-transparent text-2xl font-semibold text-[var(--text-primary)] tabular focus:outline-none"
+                  className="mt-1 w-full bg-transparent text-2xl font-semibold text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] tabular focus:outline-none"
                 />
               </div>
             )}
