@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { Minus, Plus, Clock3, IndianRupee, Trash2 } from 'lucide-react';
 import { Drawer } from './Drawer';
 import { DayEntry, DayStatus, OtMode, WorkerProfile } from '../types';
-import { formatFullDate, formatINR } from '../utils/calc';
+import { formatFullDate, formatINR, formatOtDays, isNonWorkingStatus } from '../utils/calc';
 
 interface DayEntryDrawerProps {
   open: boolean;
@@ -15,7 +15,7 @@ interface DayEntryDrawerProps {
   onClear: (dateKey: string) => void;
 }
 
-const HOUR_PRESETS = [0, 1, 2, 3, 4, 6];
+const HOUR_PRESETS = [0, 1, 2, 3, 4, 6, 8];
 const MULTIPLIERS = [
   { label: '1×', value: 1 },
   { label: '1.5×', value: 1.5 },
@@ -41,38 +41,51 @@ export const DayEntryDrawer: React.FC<DayEntryDrawerProps> = ({
 
   useEffect(() => {
     if (!open) return;
-    setStatus(entry?.status || 'present');
+    const normalizedStatus: DayStatus = entry?.status === 'absent' ? 'leave' : entry?.status || 'present';
+    setStatus(normalizedStatus);
     setWageAtTime(entry?.wageAtTime || profile.dailyWage);
     setOtHours(entry?.otHours || 0);
-    setOtMode(entry?.otMode || 'multiplier');
-    setOtMultiplier(entry?.otMultiplier || profile.defaultOtMultiplier || 1.5);
-    setOtFixedAmount(entry?.otFixedAmount || 0);
+
+    const hasProfileFixed = (profile.defaultOtFixedAmount || 0) > 0;
+    if (entry) {
+      setOtMode(entry.otMode || 'multiplier');
+      setOtMultiplier(entry.otMultiplier || profile.defaultOtMultiplier || 1.5);
+      setOtFixedAmount(entry.otFixedAmount || 0);
+    } else if (hasProfileFixed) {
+      setOtMode('fixed');
+      setOtMultiplier(profile.defaultOtMultiplier || 1.5);
+      setOtFixedAmount(profile.defaultOtFixedAmount || 0);
+    } else {
+      setOtMode('multiplier');
+      setOtMultiplier(profile.defaultOtMultiplier || 1.5);
+      setOtFixedAmount(0);
+    }
     setNote(entry?.note || '');
   }, [open, entry, profile, dateKey]);
 
+  const nonWorking = isNonWorkingStatus(status);
   const hourlyRate = profile.shiftHours > 0 ? wageAtTime / profile.shiftHours : 0;
   const basePay =
     status === 'present' ? wageAtTime : status === 'half' ? Math.round(wageAtTime * 0.5) : 0;
-  const otPay =
-    status === 'absent'
-      ? 0
-      : otMode === 'fixed'
-      ? Math.max(0, otFixedAmount)
-      : Math.round(hourlyRate * otHours * otMultiplier);
+  const otPay = nonWorking
+    ? 0
+    : otMode === 'fixed'
+    ? Math.max(0, otFixedAmount)
+    : Math.round(hourlyRate * otHours * otMultiplier);
   const dayTotal = basePay + otPay;
 
   const adjustHours = (delta: number) => {
-    setOtHours((prev) => Math.max(0, Math.min(16, Math.round((prev + delta) * 2) / 2)));
+    setOtHours((prev) => Math.max(0, Math.min(24, Math.round((prev + delta) * 2) / 2)));
   };
 
   const handleSave = () => {
     onSave(dateKey, {
       status,
-      wageAtTime: Math.max(1, Math.round(wageAtTime)),
-      otHours: status === 'absent' ? 0 : otHours,
+      wageAtTime: Math.max(0, Math.round(wageAtTime)),
+      otHours: nonWorking ? 0 : otHours,
       otMode,
       otMultiplier,
-      otFixedAmount: status === 'absent' ? 0 : Math.max(0, Math.round(otFixedAmount)),
+      otFixedAmount: nonWorking ? 0 : Math.max(0, Math.round(otFixedAmount)),
       note: note.trim() || undefined,
     });
     onClose();
@@ -83,20 +96,21 @@ export const DayEntryDrawer: React.FC<DayEntryDrawerProps> = ({
       open={open}
       onClose={onClose}
       title={formatFullDate(dateKey)}
-      subtitle="Is din ki haajri, OT aur roji set karein"
+      subtitle="Is din ki haajri, OT aur roji edit karein"
     >
       <div className="space-y-4">
-        {/* Status Picker */}
+        {/* Status Picker (4 options: Full Day, Half Day, Leave, Holiday) */}
         <div>
           <label className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-tertiary)]">
             Haajri Status
           </label>
-          <div className="mt-2 grid grid-cols-3 gap-2">
+          <div className="mt-2 grid grid-cols-2 gap-2">
             {(
               [
                 { key: 'present', label: 'Full Day', sub: '100%', cls: 'border-emerald-500/45 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' },
                 { key: 'half', label: 'Half Day', sub: '50%', cls: 'border-amber-500/45 bg-amber-500/15 text-amber-600 dark:text-amber-400' },
-                { key: 'absent', label: 'Chhutti', sub: '₹0', cls: 'border-rose-500/45 bg-rose-500/15 text-rose-600 dark:text-rose-400' },
+                { key: 'leave', label: 'Leave', sub: '₹0', cls: 'border-rose-500/45 bg-rose-500/15 text-rose-600 dark:text-rose-400' },
+                { key: 'holiday', label: 'Holiday', sub: '₹0', cls: 'border-sky-500/45 bg-sky-500/15 text-sky-600 dark:text-sky-400' },
               ] as const
             ).map((opt) => {
               const active = status === opt.key;
@@ -133,14 +147,16 @@ export const DayEntryDrawer: React.FC<DayEntryDrawerProps> = ({
               inputMode="numeric"
               placeholder="0"
               value={wageAtTime > 0 ? String(wageAtTime) : ''}
-              onChange={(e) => setWageAtTime(Number(e.target.value.replace(/[^0-9]/g, '').replace(/^0+(\d)/, '$1')) || 0)}
+              onChange={(e) =>
+                setWageAtTime(Number(e.target.value.replace(/[^0-9]/g, '').replace(/^0+(\d)/, '$1')) || 0)
+              }
               className="w-24 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface)] px-2.5 py-1.5 text-right text-sm font-semibold text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] tabular focus:border-amber-500/60 focus:outline-none"
             />
           </div>
         </div>
 
-        {/* OT Section (hidden when Absent) */}
-        {status !== 'absent' && (
+        {/* OT Section (hidden when Leave/Holiday) */}
+        {!nonWorking && (
           <div className="space-y-3">
             <div className="grid grid-cols-2 rounded-2xl p-1 bg-[var(--surface-subtle)] border border-[var(--border-hairline)]">
               {(['multiplier', 'fixed'] as OtMode[]).map((mode) => {
@@ -190,9 +206,11 @@ export const DayEntryDrawer: React.FC<DayEntryDrawerProps> = ({
                   </motion.button>
                   <div className="text-center">
                     <span className="text-2xl font-semibold tracking-display text-[var(--text-primary)] tabular">
-                      {otHours.toFixed(otHours % 1 === 0 ? 0 : 1)}
+                      {otHours.toFixed(otHours % 1 === 0 ? 0 : 1)}h
                     </span>
-                    <span className="ml-1 text-xs text-[var(--text-secondary)]">hrs OT</span>
+                    <span className="ml-2 text-xs font-medium text-amber-500 tabular">
+                      ({formatOtDays(otHours, profile.shiftHours)})
+                    </span>
                   </div>
                   <motion.button
                     type="button"
@@ -204,13 +222,13 @@ export const DayEntryDrawer: React.FC<DayEntryDrawerProps> = ({
                   </motion.button>
                 </div>
 
-                <div className="flex gap-1.5">
+                <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
                   {HOUR_PRESETS.map((h) => (
                     <button
                       key={h}
                       type="button"
                       onClick={() => setOtHours(h)}
-                      className={`flex-1 rounded-xl border py-1.5 text-[11px] font-medium tabular transition-colors ${
+                      className={`flex-1 min-w-[40px] rounded-xl border py-1.5 text-[11px] font-medium tabular transition-colors ${
                         otHours === h
                           ? 'border-amber-500/50 bg-amber-500/15 text-amber-600 dark:text-amber-400'
                           : 'border-[var(--border-hairline)] bg-[var(--surface-subtle)] text-[var(--text-secondary)]'
@@ -245,7 +263,9 @@ export const DayEntryDrawer: React.FC<DayEntryDrawerProps> = ({
                   type="text"
                   inputMode="numeric"
                   value={otFixedAmount > 0 ? String(otFixedAmount) : ''}
-                  onChange={(e) => setOtFixedAmount(Number(e.target.value.replace(/[^0-9]/g, '').replace(/^0+(\d)/, '$1')) || 0)}
+                  onChange={(e) =>
+                    setOtFixedAmount(Number(e.target.value.replace(/[^0-9]/g, '').replace(/^0+(\d)/, '$1')) || 0)
+                  }
                   placeholder="e.g. 300"
                   className="mt-1 w-full bg-transparent text-2xl font-semibold text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] tabular focus:outline-none"
                 />
@@ -270,6 +290,7 @@ export const DayEntryDrawer: React.FC<DayEntryDrawerProps> = ({
             {otPay > 0 && (
               <p className="text-[10px] text-amber-600 dark:text-amber-400 tabular">
                 Roji {formatINR(basePay)} + OT {formatINR(otPay)}
+                {otMode === 'multiplier' && otHours > 0 ? ` (${otHours}h · ${formatOtDays(otHours, profile.shiftHours)})` : ''}
               </p>
             )}
           </div>

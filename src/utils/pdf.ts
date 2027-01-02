@@ -4,7 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { AdvanceEntry, DayEntry, WorkerProfile } from '../types';
-import { formatShortDate, getBasePay, getDayTotal, getOtAmount } from './calc';
+import { formatOtDays, formatShortDate, getBasePay, getDayTotal, getOtAmount } from './calc';
 
 export type PeriodPreset = '1m' | '3m' | '6m' | '12m' | 'all' | 'custom';
 
@@ -96,7 +96,8 @@ export function getPeriodStats(
 
   let present = 0;
   let half = 0;
-  let absent = 0;
+  let leave = 0;
+  let holiday = 0;
   let otHours = 0;
   let basePay = 0;
   let otPay = 0;
@@ -104,7 +105,8 @@ export function getPeriodStats(
   matchedDays.forEach(([, entry]) => {
     if (entry.status === 'present') present++;
     else if (entry.status === 'half') half++;
-    else if (entry.status === 'absent') absent++;
+    else if (entry.status === 'holiday') holiday++;
+    else if (entry.status === 'leave' || entry.status === 'absent') leave++;
     basePay += getBasePay(entry, profile.dailyWage);
     otHours += entry.otHours || 0;
     otPay += getOtAmount(entry, profile.dailyWage, profile.shiftHours);
@@ -119,7 +121,9 @@ export function getPeriodStats(
     matchedAdvances,
     present,
     half,
-    absent,
+    leave,
+    holiday,
+    absent: leave,
     effectiveDays: present + half * 0.5,
     otHours,
     basePay,
@@ -134,7 +138,8 @@ export async function generateAndDownloadPdf(
   range: PeriodRange,
   days: Record<string, DayEntry>,
   advances: AdvanceEntry[],
-  profile: WorkerProfile
+  profile: WorkerProfile,
+  mode: 'download' | 'share' = 'download'
 ): Promise<string> {
   const stats = getPeriodStats(range, days, advances, profile);
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
@@ -179,8 +184,8 @@ export async function generateAndDownloadPdf(
   const kpiGap = 4;
   const kpiWidth = (pageWidth - 28 - kpiGap * 3) / 4;
   const kpis = [
-    { label: 'WORKING DAYS', value: `${stats.effectiveDays}`, sub: `${stats.present} Full, ${stats.half} Half, ${stats.absent} Off` },
-    { label: 'OVERTIME', value: `${stats.otHours} hrs`, sub: formatPdfMoney(stats.otPay) },
+    { label: 'WORKING DAYS', value: `${stats.effectiveDays}`, sub: `${stats.present}P, ${stats.half}H, ${stats.leave} Leave, ${stats.holiday} Hol` },
+    { label: 'OVERTIME (HRS | DAYS)', value: `${stats.otHours}h  |  ${formatOtDays(stats.otHours, profile.shiftHours)}`, sub: formatPdfMoney(stats.otPay) },
     { label: 'GROSS / ADVANCE', value: formatPdfMoney(stats.grossPay), sub: `Adv: -${formatPdfMoney(stats.advanceTotal)}` },
     { label: 'NET PAYABLE', value: formatPdfMoney(stats.netPay), sub: 'Baki Milega', highlight: true },
   ];
@@ -222,14 +227,20 @@ export async function generateAndDownloadPdf(
     stats.matchedDays.length > 0
       ? stats.matchedDays.map(([d, entry]) => {
           const statusLabel =
-            entry.status === 'present' ? 'Full Day' : entry.status === 'half' ? 'Half Day' : 'Chhutti';
+            entry.status === 'present'
+              ? 'Full Day'
+              : entry.status === 'half'
+              ? 'Half Day'
+              : entry.status === 'holiday'
+              ? 'Holiday'
+              : 'Leave';
           const otAmt = getOtAmount(entry, profile.dailyWage, profile.shiftHours);
           const total = getDayTotal(entry, profile.dailyWage, profile.shiftHours);
           return [
             d,
             statusLabel,
             formatPdfMoney(entry.wageAtTime || profile.dailyWage),
-            entry.otHours > 0 ? `${entry.otHours}h` : '-',
+            entry.otHours > 0 ? `${entry.otHours}h (${formatOtDays(entry.otHours, profile.shiftHours)})` : '-',
             otAmt > 0 ? formatPdfMoney(otAmt) : '-',
             formatPdfMoney(total),
             entry.note || '',
@@ -328,18 +339,47 @@ export async function generateAndDownloadPdf(
   if (Capacitor.isNativePlatform()) {
     const dataUri = doc.output('datauristring');
     const base64 = dataUri.split(',')[1];
-    const saved = await Filesystem.writeFile({
-      path: filename,
+
+    if (mode === 'share') {
+      const saved = await Filesystem.writeFile({
+        path: filename,
+        data: base64,
+        directory: Directory.Cache,
+      });
+      await Share.share({
+        title: 'Meri Haajri PDF Report',
+        text: `Meri Haajri — ${range.label} (${formatPdfMoney(stats.netPay)} net)`,
+        url: saved.uri,
+        dialogTitle: 'Share PDF Statement',
+      });
+      return filename;
+    }
+
+    // Direct save into Android's public Downloads folder via native MediaStore bridge
+    // so it immediately appears in File Manager / Downloads / Recent / PDF apps
+    const nativeBridge = (
+      window as unknown as {
+        AndroidPdfDownloader?: { savePdf: (fileName: string, base64Data: string) => string };
+      }
+    ).AndroidPdfDownloader;
+
+    if (nativeBridge && typeof nativeBridge.savePdf === 'function') {
+      const result = nativeBridge.savePdf(filename, base64);
+      if (result && result.startsWith('OK:')) {
+        return result.slice(3);
+      }
+      throw new Error(result || 'Download failed');
+    }
+
+    // Fallback to Documents/Meri-Haajri/ if native bridge is unavailable
+    const folderPath = `Meri-Haajri/${filename}`;
+    await Filesystem.writeFile({
+      path: folderPath,
       data: base64,
-      directory: Directory.Cache,
+      directory: Directory.Documents,
+      recursive: true,
     });
-    await Share.share({
-      title: 'Meri Haajri PDF Report',
-      text: `Meri Haajri — ${range.label} (${formatPdfMoney(stats.netPay)} net)`,
-      url: saved.uri,
-      dialogTitle: 'Save or Share PDF',
-    });
-    return filename;
+    return `Documents/${folderPath}`;
   }
 
   doc.save(filename);

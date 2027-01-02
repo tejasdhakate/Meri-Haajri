@@ -9,7 +9,7 @@ import {
   WorkerProfile,
 } from './types';
 import { buildSeedState } from './data/seed';
-import { formatINR, getMonthKey, toDateKey } from './utils/calc';
+import { formatINR, formatShortDate, getMonthKey, getStatusLabel, isNonWorkingStatus, toDateKey } from './utils/calc';
 import { BottomDock } from './components/BottomDock';
 import { DayEntryDrawer } from './components/DayEntryDrawer';
 import { EditRojiDrawer } from './components/EditRojiDrawer';
@@ -146,27 +146,29 @@ export default function App() {
     }
   }, [state.profile.theme]);
 
-  const handleQuickMarkToday = (status: DayStatus) => {
+  const handleQuickMarkDate = (dateKey: string, status: DayStatus) => {
+    const nonWorking = isNonWorkingStatus(status);
     setState((prev) => {
-      const existing = prev.days[todayKey];
+      const existing = prev.days[dateKey];
+      const useProfileFixed = !existing && (prev.profile.defaultOtFixedAmount || 0) > 0;
       return {
         ...prev,
         days: {
           ...prev.days,
-          [todayKey]: {
+          [dateKey]: {
             status,
             wageAtTime: existing?.wageAtTime || prev.profile.dailyWage,
-            otHours: status === 'absent' ? 0 : existing?.otHours || 0,
-            otMode: existing?.otMode || 'multiplier',
+            otHours: nonWorking ? 0 : existing?.otHours || 0,
+            otMode: existing?.otMode || (useProfileFixed ? 'fixed' : 'multiplier'),
             otMultiplier: existing?.otMultiplier || prev.profile.defaultOtMultiplier,
-            otFixedAmount: status === 'absent' ? 0 : existing?.otFixedAmount || 0,
+            otFixedAmount: nonWorking ? 0 : existing?.otFixedAmount || 0,
             note: existing?.note,
           },
         },
       };
     });
-    const label = status === 'present' ? 'Full Day' : status === 'half' ? 'Half Day' : 'Chhutti';
-    notify(`Aaj ki haajri: ${label} saved`);
+    const label = getStatusLabel(status);
+    notify(`${dateKey === todayKey ? 'Aaj' : formatShortDate(dateKey)}: ${label}`);
   };
 
   const handleSaveDay = (dateKey: string, entry: DayEntry) => {
@@ -335,7 +337,8 @@ export default function App() {
                 advances={state.advances}
                 monthKey={selectedMonth}
                 onChangeMonth={setSelectedMonth}
-                onQuickMarkToday={handleQuickMarkToday}
+                onQuickMarkDate={handleQuickMarkDate}
+                onClearDay={handleClearDay}
                 onOpenDay={(d) => setEditingDate(d)}
                 onEditRoji={() => setRojiOpen(true)}
                 onAddAdvance={() => setAdvanceOpen(true)}

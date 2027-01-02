@@ -8,6 +8,7 @@ export function buildSeedState(): PersonalAppState {
       dailyWage: 0,
       shiftHours: 8,
       defaultOtMultiplier: 1.5,
+      defaultOtFixedAmount: 0,
       theme: 'dark',
       wageHistory: [],
     },

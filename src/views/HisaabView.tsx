@@ -14,6 +14,7 @@ import { AdvanceEntry, DayEntry, WorkerProfile } from '../types';
 import {
   formatINR,
   formatMonthLabel,
+  formatOtDays,
   formatShortDate,
   getMonthSummary,
   shiftMonth,
@@ -77,8 +78,9 @@ export const HisaabView: React.FC<HisaabViewProps> = ({
       `Daily Roji: ${formatINR(profile.dailyWage)}`,
       `Full Days: ${summary.present}`,
       `Half Days: ${summary.half}`,
-      `Chhutti: ${summary.absent}`,
-      `Total OT: ${summary.otHours} hrs (${formatINR(summary.otPay)})`,
+      `Leave: ${summary.leave}`,
+      `Holiday: ${summary.holiday}`,
+      `Total OT: ${summary.otHours} hrs (${formatOtDays(summary.otHours, profile.shiftHours)}) — ${formatINR(summary.otPay)}`,
       `Base Kamai: ${formatINR(summary.basePay)}`,
       `Total Kamai: ${formatINR(summary.grossPay)}`,
       `Advance Liya: -${formatINR(summary.advanceTotal)}`,
@@ -170,13 +172,23 @@ export const HisaabView: React.FC<HisaabViewProps> = ({
             </span>
           </div>
 
-          <div className="flex items-center justify-between">
-            <span className="text-[var(--text-secondary)]">
-              Overtime ({summary.otHours} hrs)
-            </span>
-            <span className="font-semibold text-amber-600 dark:text-amber-400 tabular">
-              +{formatINR(summary.otPay)}
-            </span>
+          <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)]/70 p-3 flex items-center justify-between gap-3">
+            <span className="text-xs font-medium text-[var(--text-secondary)]">Overtime (OT)</span>
+            <div className="flex items-center gap-3 tabular">
+              <div className="text-center">
+                <p className="text-[9px] uppercase tracking-wider text-[var(--text-tertiary)]">Hours</p>
+                <p className="text-xs font-semibold text-[var(--text-primary)]">{summary.otHours}h</p>
+              </div>
+              <div className="h-6 w-px bg-[var(--border-hairline)]" />
+              <div className="text-center">
+                <p className="text-[9px] uppercase tracking-wider text-[var(--text-tertiary)]">Days</p>
+                <p className="text-xs font-semibold text-[var(--text-primary)]">{summary.otDays}d</p>
+              </div>
+              <div className="h-6 w-px bg-[var(--border-hairline)]" />
+              <span className="text-sm font-semibold text-amber-600 dark:text-amber-400">
+                +{formatINR(summary.otPay)}
+              </span>
+            </div>
           </div>
 
           <div className="flex items-center justify-between border-t border-[var(--border-hairline)] pt-2.5">

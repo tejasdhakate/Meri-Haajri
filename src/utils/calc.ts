@@ -1,8 +1,29 @@
-import { DayEntry, WorkerProfile } from '../types';
+import { DayEntry, DayStatus, WorkerProfile } from '../types';
 
 export function formatINR(amount: number): string {
-  const rounded = Math.round(amount);
+  const n = Number(amount);
+  const rounded = Number.isFinite(n) ? Math.round(n) : 0;
   return '₹' + rounded.toLocaleString('en-IN');
+}
+
+export function isNonWorkingStatus(status: DayStatus | undefined): boolean {
+  return status === 'leave' || status === 'holiday' || status === 'absent';
+}
+
+export function getOtDays(otHours: number, shiftHours: number): number {
+  if (!otHours || otHours <= 0 || !shiftHours || shiftHours <= 0) return 0;
+  return Math.round((otHours / shiftHours) * 100) / 100;
+}
+
+export function formatOtDays(otHours: number, shiftHours: number): string {
+  const d = getOtDays(otHours, shiftHours);
+  if (d === 0) return '0d';
+  return `${Number(d.toFixed(2))}d`;
+}
+
+export function formatOtWithDays(otHours: number, shiftHours: number): string {
+  const h = Number((otHours || 0).toFixed(1));
+  return `${h}h · ${formatOtDays(otHours, shiftHours)}`;
 }
 
 export function getOtAmount(
@@ -11,16 +32,19 @@ export function getOtAmount(
   shiftHours: number
 ): number {
   if (!entry) return 0;
-  if (entry.otMode === 'fixed') return Math.max(0, entry.otFixedAmount || 0);
-  if ((entry.otHours || 0) <= 0) return 0;
-  const wage = entry.wageAtTime || fallbackWage;
-  const hourly = shiftHours > 0 ? wage / shiftHours : 0;
-  return Math.round(hourly * entry.otHours * (entry.otMultiplier || 1));
+  if (entry.otMode === 'fixed') return Math.max(0, Number(entry.otFixedAmount) || 0);
+  const hrs = Number(entry.otHours) || 0;
+  if (hrs <= 0) return 0;
+  const wage = Number(entry.wageAtTime) || Number(fallbackWage) || 0;
+  const shift = Number(shiftHours) || 8;
+  const hourly = shift > 0 ? wage / shift : 0;
+  const mult = Number(entry.otMultiplier) || 1;
+  return Math.round(hourly * hrs * mult);
 }
 
 export function getBasePay(entry: DayEntry | undefined, fallbackWage: number): number {
   if (!entry) return 0;
-  const wage = entry.wageAtTime || fallbackWage;
+  const wage = Number(entry.wageAtTime) || Number(fallbackWage) || 0;
   if (entry.status === 'present') return wage;
   if (entry.status === 'half') return Math.round(wage * 0.5);
   return 0;
@@ -33,6 +57,21 @@ export function getDayTotal(
 ): number {
   if (!entry) return 0;
   return getBasePay(entry, fallbackWage) + getOtAmount(entry, fallbackWage, shiftHours);
+}
+
+export function getStatusLabel(status: DayStatus): string {
+  switch (status) {
+    case 'present':
+      return 'Full Day';
+    case 'half':
+      return 'Half Day';
+    case 'holiday':
+      return 'Holiday';
+    case 'leave':
+    case 'absent':
+    default:
+      return 'Leave';
+  }
 }
 
 export function toDateKey(date: Date): string {
@@ -104,34 +143,40 @@ export function getMonthSummary(
 ) {
   let present = 0;
   let half = 0;
-  let absent = 0;
+  let leave = 0;
+  let holiday = 0;
   let otHours = 0;
   let basePay = 0;
   let otPay = 0;
 
   Object.entries(days).forEach(([dateKey, entry]) => {
-    if (!dateKey.startsWith(monthKey)) return;
+    if (!entry || !dateKey.startsWith(monthKey)) return;
     if (entry.status === 'present') present++;
     else if (entry.status === 'half') half++;
-    else if (entry.status === 'absent') absent++;
+    else if (entry.status === 'holiday') holiday++;
+    else if (entry.status === 'leave' || entry.status === 'absent') leave++;
     basePay += getBasePay(entry, profile.dailyWage);
-    otHours += entry.otHours || 0;
+    otHours += Number(entry.otHours) || 0;
     otPay += getOtAmount(entry, profile.dailyWage, profile.shiftHours);
   });
 
   const advanceTotal = advances
-    .filter((a) => a.date.startsWith(monthKey))
-    .reduce((sum, a) => sum + a.amount, 0);
+    .filter((a) => a && a.date && a.date.startsWith(monthKey))
+    .reduce((sum, a) => sum + (Number(a.amount) || 0), 0);
 
   const grossPay = basePay + otPay;
   const netPay = grossPay - advanceTotal;
+  const otDays = getOtDays(otHours, profile.shiftHours);
 
   return {
     present,
     half,
-    absent,
+    leave,
+    holiday,
+    absent: leave, // backwards-compat alias
     effectiveDays: present + half * 0.5,
     otHours,
+    otDays,
     basePay,
     otPay,
     grossPay,

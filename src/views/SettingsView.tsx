@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Sun, Moon, RotateCcw, Download, Pencil, Clock3, User, LogOut } from 'lucide-react';
+import { Sun, Moon, Pencil, Clock3, User, LogOut, IndianRupee } from 'lucide-react';
 import { WorkerProfile } from '../types';
 import { formatINR } from '../utils/calc';
 
@@ -115,6 +115,28 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </select>
           </div>
         </div>
+
+        {/* Fix OT Amount Box */}
+        <div>
+          <label className="flex items-center gap-1 text-[11px] font-medium uppercase tracking-wider text-[var(--text-tertiary)]">
+            <IndianRupee strokeWidth={1.5} className="h-3 w-3" />
+            Fix OT Amount (₹)
+          </label>
+          <input
+            type="text"
+            inputMode="numeric"
+            placeholder="0 (optional — e.g. 250)"
+            value={(profile.defaultOtFixedAmount || 0) > 0 ? String(profile.defaultOtFixedAmount) : ''}
+            onChange={(e) => {
+              const cleaned = e.target.value.replace(/[^0-9]/g, '').replace(/^0+(\d)/, '$1');
+              onUpdateProfile({ defaultOtFixedAmount: cleaned ? Number(cleaned) : 0 });
+            }}
+            className="mt-1.5 w-full rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] tabular focus:border-amber-500/60 focus:outline-none"
+          />
+          <p className="mt-1 text-[11px] text-[var(--text-tertiary)]">
+            Agar set karoge to naye OT entry mein yeh fixed ₹ amount default aayega.
+          </p>
+        </div>
       </div>
 
       {/* Appearance */}
@@ -150,42 +172,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       </div>
 
-      {/* Data */}
-      <div className="bento-card rounded-[24px] p-5 space-y-3">
-        <h3 className="text-sm font-semibold text-[var(--text-primary)]">Data & Backup</h3>
-        <p className="text-xs text-[var(--text-secondary)]">
-          Saari haajri, OT aur kharchi aapke phone mein safely save rehti hai.
-        </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.96 }}
-            onClick={onExportBackup}
-            className="flex h-11 items-center justify-center gap-2 rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] text-xs font-semibold text-[var(--text-primary)]"
-          >
-            <Download strokeWidth={1.6} className="h-4 w-4" />
-            Backup JSON
-          </motion.button>
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.96 }}
-            onClick={onResetDemo}
-            className="flex h-11 items-center justify-center gap-2 rounded-2xl border border-rose-500/25 bg-rose-500/10 text-xs font-semibold text-rose-500"
-          >
-            <RotateCcw strokeWidth={1.6} className="h-4 w-4" />
-            Reset Data
-          </motion.button>
-        </div>
-        <motion.button
-          type="button"
-          whileTap={{ scale: 0.96 }}
-          onClick={onLogout}
-          className="mt-1 w-full flex h-11 items-center justify-center gap-2 rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] text-xs font-semibold text-[var(--text-primary)] hover:border-amber-500/40"
-        >
-          <LogOut strokeWidth={1.6} className="h-4 w-4 text-amber-500" />
-          Sign Out
-        </motion.button>
-      </div>
+      {/* Sign Out */}
+      <motion.button
+        type="button"
+        whileTap={{ scale: 0.97 }}
+        onClick={onLogout}
+        className="w-full bento-card flex h-12 items-center justify-center gap-2 rounded-[22px] text-sm font-semibold text-[var(--text-primary)] hover:border-amber-500/40 transition-colors"
+      >
+        <LogOut strokeWidth={1.6} className="h-4 w-4 text-amber-500" />
+        Sign Out
+      </motion.button>
     </motion.div>
   );
 };

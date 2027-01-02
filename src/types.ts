@@ -1,4 +1,4 @@
-export type DayStatus = 'present' | 'half' | 'absent';
+export type DayStatus = 'present' | 'half' | 'leave' | 'holiday' | 'absent';
 
 export type OtMode = 'multiplier' | 'fixed';
 
@@ -31,6 +31,7 @@ export interface WorkerProfile {
   dailyWage: number; // Meri current roji
   shiftHours: number; // Default 8
   defaultOtMultiplier: number; // Default 1.5
+  defaultOtFixedAmount?: number; // Default fixed OT amount in ₹
   theme: 'dark' | 'light';
   wageHistory: WageChange[];
 }
