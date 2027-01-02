@@ -146,8 +146,11 @@ export function getMonthSummary(
   let leave = 0;
   let holiday = 0;
   let otHours = 0;
+  let otDayCount = 0;
+  let fixedOtCount = 0;
   let basePay = 0;
   let otPay = 0;
+  const shift = Number(profile.shiftHours) || 8;
 
   Object.entries(days).forEach(([dateKey, entry]) => {
     if (!entry || !dateKey.startsWith(monthKey)) return;
@@ -156,8 +159,16 @@ export function getMonthSummary(
     else if (entry.status === 'holiday') holiday++;
     else if (entry.status === 'leave' || entry.status === 'absent') leave++;
     basePay += getBasePay(entry, profile.dailyWage);
-    otHours += Number(entry.otHours) || 0;
-    otPay += getOtAmount(entry, profile.dailyWage, profile.shiftHours);
+    const hrs = Number(entry.otHours) || 0;
+    const amt = getOtAmount(entry, profile.dailyWage, shift);
+    otHours += hrs;
+    otPay += amt;
+    if (hrs > 0) {
+      otDayCount += hrs / shift;
+    } else if (entry.otMode === 'fixed' && amt > 0) {
+      otDayCount += 1;
+      fixedOtCount += 1;
+    }
   });
 
   const advanceTotal = advances
@@ -166,7 +177,7 @@ export function getMonthSummary(
 
   const grossPay = basePay + otPay;
   const netPay = grossPay - advanceTotal;
-  const otDays = getOtDays(otHours, profile.shiftHours);
+  const otDays = Math.round(otDayCount * 100) / 100;
 
   return {
     present,
@@ -175,8 +186,9 @@ export function getMonthSummary(
     holiday,
     absent: leave, // backwards-compat alias
     effectiveDays: present + half * 0.5,
-    otHours,
+    otHours: Math.round(otHours * 100) / 100,
     otDays,
+    fixedOtCount,
     basePay,
     otPay,
     grossPay,

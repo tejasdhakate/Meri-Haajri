@@ -150,7 +150,6 @@ export default function App() {
     const nonWorking = isNonWorkingStatus(status);
     setState((prev) => {
       const existing = prev.days[dateKey];
-      const useProfileFixed = !existing && (prev.profile.defaultOtFixedAmount || 0) > 0;
       return {
         ...prev,
         days: {
@@ -159,7 +158,7 @@ export default function App() {
             status,
             wageAtTime: existing?.wageAtTime || prev.profile.dailyWage,
             otHours: nonWorking ? 0 : existing?.otHours || 0,
-            otMode: existing?.otMode || (useProfileFixed ? 'fixed' : 'multiplier'),
+            otMode: existing?.otMode || 'multiplier',
             otMultiplier: existing?.otMultiplier || prev.profile.defaultOtMultiplier,
             otFixedAmount: nonWorking ? 0 : existing?.otFixedAmount || 0,
             note: existing?.note,
@@ -304,7 +303,9 @@ export default function App() {
               </div>
               <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
                 {state.profile.name && state.profile.name !== 'Mera Naam'
-                  ? `${state.profile.name} · ${state.profile.trade}`
+                  ? state.profile.trade
+                    ? `${state.profile.name} · ${state.profile.trade}`
+                    : state.profile.name
                   : 'Apni daily haajri, OT aur roji diary'}
               </p>
             </div>

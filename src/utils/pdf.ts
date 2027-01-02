@@ -184,7 +184,7 @@ export async function generateAndDownloadPdf(
   const kpiGap = 4;
   const kpiWidth = (pageWidth - 28 - kpiGap * 3) / 4;
   const kpis = [
-    { label: 'WORKING DAYS', value: `${stats.effectiveDays}`, sub: `${stats.present}P, ${stats.half}H, ${stats.leave} Leave, ${stats.holiday} Hol` },
+    { label: 'WORKING DAYS', value: `${stats.effectiveDays}`, sub: `${stats.present}P, ${stats.half}H, ${stats.leave} Leave` },
     { label: 'OVERTIME (HRS | DAYS)', value: `${stats.otHours}h  |  ${formatOtDays(stats.otHours, profile.shiftHours)}`, sub: formatPdfMoney(stats.otPay) },
     { label: 'GROSS / ADVANCE', value: formatPdfMoney(stats.grossPay), sub: `Adv: -${formatPdfMoney(stats.advanceTotal)}` },
     { label: 'NET PAYABLE', value: formatPdfMoney(stats.netPay), sub: 'Baki Milega', highlight: true },
@@ -231,8 +231,6 @@ export async function generateAndDownloadPdf(
               ? 'Full Day'
               : entry.status === 'half'
               ? 'Half Day'
-              : entry.status === 'holiday'
-              ? 'Holiday'
               : 'Leave';
           const otAmt = getOtAmount(entry, profile.dailyWage, profile.shiftHours);
           const total = getDayTotal(entry, profile.dailyWage, profile.shiftHours);

@@ -79,7 +79,6 @@ export const HisaabView: React.FC<HisaabViewProps> = ({
       `Full Days: ${summary.present}`,
       `Half Days: ${summary.half}`,
       `Leave: ${summary.leave}`,
-      `Holiday: ${summary.holiday}`,
       `Total OT: ${summary.otHours} hrs (${formatOtDays(summary.otHours, profile.shiftHours)}) — ${formatINR(summary.otPay)}`,
       `Base Kamai: ${formatINR(summary.basePay)}`,
       `Total Kamai: ${formatINR(summary.grossPay)}`,
